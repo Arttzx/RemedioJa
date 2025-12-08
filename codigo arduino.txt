@@ -1,0 +1,109 @@
+// RemedioJa - Controle de LEDs e Alarme via Serial
+// Compatível com o sistema Python/Tkinter
+
+// === CONFIGURAÇÃO DOS PINOS ===
+const int LED_AMOXICILINA = 2;   // Amoxicilina
+const int LED_DIPIRONA    = 3;   // Dipirona
+const int LED_LOSARTANA   = 4;   // Losartana
+
+const int LED_ALARME_1    = 5;   // LED Alarme Geral 1
+const int LED_ALARME_2    = 6;   // LED Alarme Geral 2
+const int BUZZER          = 7;   // Buzzer
+
+// === VARIÁVEIS ===
+String comando = "";
+
+void setup() {
+  // Inicia comunicação serial
+  Serial.begin(9600);
+  
+  // Configura todos os pinos como saída
+  pinMode(LED_AMOXICILINA, OUTPUT);
+  pinMode(LED_DIPIRONA, OUTPUT);
+  pinMode(LED_LOSARTANA, OUTPUT);
+  pinMode(LED_ALARME_1, OUTPUT);
+  pinMode(LED_ALARME_2, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  
+  // Garante que tudo começa desligado
+  tudoOff();
+  
+  // Confirmação de inicialização
+  Serial.println("Arduino RemedioJa INICIADO");
+  delay(100);
+}
+
+void loop() {
+  // Verifica se há dados na serial
+  if (Serial.available() > 0) {
+    comando = Serial.readStringUntil('\n');
+    comando.trim(); // Remove \r\n
+    executarComando(comando);
+  }
+}
+
+// === FUNÇÃO: Executa comando recebido ===
+void executarComando(String cmd) {
+  Serial.println("CMD: " + cmd); // Debug (opcional)
+
+  if (cmd == "CONFIG_PINOS") {
+    configurarPinos();
+  }
+  else if (cmd.startsWith("LED_MED_")) {
+    int pino = cmd.substring(8).toInt();
+    acenderLedMedicamento(pino);
+  }
+  else if (cmd == "ALARMES_ON") {
+    ativarAlarmeGeral();
+  }
+  else if (cmd == "TUDO_OFF") {
+    tudoOff();
+  }
+}
+
+// === FUNÇÃO: Configura pinos (opcional, já feito no setup) ===
+void configurarPinos() {
+  pinMode(LED_AMOXICILINA, OUTPUT);
+  pinMode(LED_DIPIRONA, OUTPUT);
+  pinMode(LED_LOSARTANA, OUTPUT);
+  pinMode(LED_ALARME_1, OUTPUT);
+  pinMode(LED_ALARME_2, OUTPUT);
+  pinMode(BUZZER, OUTPUT);
+  tudoOff();
+  Serial.println("PINOS CONFIGURADOS");
+}
+
+// === FUNÇÃO: Acende LED específico do medicamento ===
+void acenderLedMedicamento(int pino) {
+  tudoOff(); // Desliga todos os LEDs primeiro
+  if (pino == 2) digitalWrite(LED_AMOXICILINA, HIGH);
+  if (pino == 3) digitalWrite(LED_DIPIRONA, HIGH);
+  if (pino == 4) digitalWrite(LED_LOSARTANA, HIGH);
+  Serial.println("LED_MED_" + String(pino) + " ACESO");
+}
+
+// === FUNÇÃO: Ativa alarme geral (LEDs + Buzzer) ===
+void ativarAlarmeGeral() {
+  digitalWrite(LED_ALARME_1, HIGH);
+  digitalWrite(LED_ALARME_2, HIGH);
+  
+  // Buzzer com som intermitente
+  for (int i = 0; i < 3; i++) {
+    tone(BUZZER, 1000, 200); delay(250);
+    tone(BUZZER, 800, 200);  delay(250);
+  }
+  noTone(BUZZER);
+  
+  Serial.println("ALARMES ATIVADOS");
+}
+
+// === FUNÇÃO: Desliga tudo ===
+void tudoOff() {
+  digitalWrite(LED_AMOXICILINA, LOW);
+  digitalWrite(LED_DIPIRONA, LOW);
+  digitalWrite(LED_LOSARTANA, LOW);
+  digitalWrite(LED_ALARME_1, LOW);
+  digitalWrite(LED_ALARME_2, LOW);
+  noTone(BUZZER);
+  Serial.println("TUDO DESLIGADO");
+}
